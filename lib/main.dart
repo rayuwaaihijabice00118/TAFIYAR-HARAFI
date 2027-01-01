@@ -37,27 +37,72 @@ class AstroCalc {
 
   static String time12(DateTime d){final h=d.hour%12==0?12:d.hour%12; final ap=d.hour<12?'AM':'PM'; return '${h.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}:${d.second.toString().padLeft(2,'0')} $ap';}
   static String time12Range(String r){final parts=r.split(' – '); if(parts.length!=2)return r; String f(String x){final p=x.split(':'); if(p.length<2)return x; final h=int.tryParse(p[0])??0; final m=p[1]; return '${(h%12==0?12:h%12).toString().padLeft(2,'0')}:$m ${h<12?'AM':'PM'}';} return '${f(parts[0])} – ${f(parts[1])}';}
-  static List<String> planetaryHours(DateTime now){
-    const weekdays=['Wata','Marikh','Uɗarid','Mushtari','Zahra','Zuhal','Rana'];
-    final lat=12.0022,lon=8.5919; final day=DateTime(now.year,now.month,now.day);
-    final rise=solarEvent(day,lat,lon,true), set=solarEvent(day,lat,lon,false), next=solarEvent(day.add(const Duration(days:1)),lat,lon,true);
-    final start=now.isBefore(rise)?set.subtract(const Duration(days:1)): (now.isBefore(set)?rise:set);
-    final end=now.isBefore(rise)?rise:(now.isBefore(set)?set:next);
-    final isDay=now.isAfter(rise)&&now.isBefore(set);
-    final dur=(end.difference(start).inSeconds/12).round();
-    final weekday=(isDay?now.weekday-1:(now.isBefore(rise)?(now.weekday+5)%7:now.weekday-1))%7;
-    final ruler=weekdays[weekday]; final first=chaldean.indexOf(ruler);
-    return List.generate(12,(i){final a=start.add(Duration(seconds:dur*i));final b=start.add(Duration(seconds:dur*(i+1)));final planet=chaldean[(first+(isDay?i:12+i))%7];return '${i+1}. $planet — ${time12(a)} zuwa ${time12(b)}';});
+  static List<String> planetaryHours24(DateTime now){
+    const weekdayRulers=['Wata','Marikh','Uɗarid','Mushtari','Zahra','Zuhal','Rana'];
+    const weekdayNames=['Lahadi','Litinin','Talata','Laraba','Alhamis','Jumma’a','Asabar'];
+    const lat=12.0022, lon=8.5919;
+    final day=DateTime(now.year,now.month,now.day);
+    final sunrise=solarEvent(day,lat,lon,true);
+    final sunset=solarEvent(day,lat,lon,false);
+    final nextSunrise=solarEvent(day.add(const Duration(days:1)),lat,lon,true);
+    final firstPlanet=chaldean.indexOf(weekdayRulers[day.weekday-1]);
+    final daySeconds=sunset.difference(sunrise).inSeconds/12.0;
+    final nightSeconds=nextSunrise.difference(sunset).inSeconds/12.0;
+    return List.generate(24,(i){
+      final isDay=i<12;
+      final part=isDay?i:i-12;
+      final start=isDay?sunrise.add(Duration(seconds:(daySeconds*part).round())):sunset.add(Duration(seconds:(nightSeconds*part).round()));
+      final end=isDay?sunrise.add(Duration(seconds:(daySeconds*(part+1)).round())):sunset.add(Duration(seconds:(nightSeconds*(part+1)).round()));
+      final planet=chaldean[(firstPlanet+i)%7];
+      final period=isDay?'Rana':'Dare';
+      return '${i+1}. $period — $planet — Shiga: ${time12(start)} — Fita: ${time12(end)}';
+    });
   }
-  static List<String> houseRows(double asc){const signs=['Himlu','Sauru','Jauza’a','Sarɗan','Usdu','Sunbula','Mizan','Aƙrabu','Ƙausu','Jadyu','Dalwu','Hutu'];final first=(norm(asc)~/30)%12;return List.generate(12,(i){final idx=(first+i)%12;return 'Gida ${i+1}: ${signs[idx]} — ${dms(norm(asc+i*30))}';});}
+  static List<String> houseRows(double asc){const signs=['Himlu','Sauru','Jauza’a','Sarɗan','Usdu','Sunbula','Mizan','Aƙrabu','Ƙausu','Jadyu','Dalwu','Hutu'];final first=(norm(asc)~/30)%12;return List.generate(12,(i){final idx=(first+i)%12;return 'Gida ${i+1} — Burji: ${signs[idx]} — Matsayi: ${dms(norm(asc+i*30))}';});}
   static List<String> mansionRows(int current){return List.generate(28,(i){final n=i+1; final mark=n==current?'  ← DALI’I YANA NAN':''; return '$n. ${mansions[i]}$mark';});}
+  // Jadawalin Manzilolin Dali'i: ana bin ketowar longitude na Ascendant,
+  // ba longitude na Wata ba. Ana nuna jerin manziloli 28 daga yanzu.
+  static List<String> ascMansionSchedule(DateTime now, double currentAsc){
+    const lat=12.0022, lon=8.5919;
+    const width=360.0/28.0;
+    var cursor=now;
+    var previous=norm(currentAsc);
+    var accumulated=0.0;
+    var segmentStart=now;
+    var mansionIndex=(previous/width).floor().clamp(0,27).toInt();
+    final rows=<String>[];
+    // Kowane zagaye yana neman iyakar Manzila ta gaba bisa ainihin
+    // lissafin Dali'i a kowace minti; lokaci yana cikin agogon GMT+1.
+    for(var segment=0; segment<28; segment++){
+      final entry=segmentStart;
+      final target=width-(previous%width);
+      accumulated=0.0;
+      var guard=0;
+      while(accumulated<target && guard<180){
+        cursor=cursor.add(const Duration(minutes:1));
+        final current=ascendant(cursor,lat,lon);
+        final delta=norm(current-previous);
+        // A Dala, motsin Dali'i na gaba yana tafiya gaba a tsarin nan.
+        accumulated+=delta;
+        previous=current;
+        guard++;
+      }
+      final exit=cursor;
+      final name=mansions[mansionIndex];
+      rows.add('${segment+1}. $name — Shiga: ${time12(entry)} — Fita: ${time12(exit)}');
+      segmentStart=exit;
+      mansionIndex=(mansionIndex+1)%28;
+      previous=norm(previous);
+    }
+    return rows;
+  }
   static String _time(DateTime d)=>'${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}';
   static String dms(double v){final x=norm(v); final d=x.floor(); final m=((x-d)*60).floor(); final s=(((x-d)*60-m)*60).round();return '$d° ${m.toString().padLeft(2,'0')}′ ${s.toString().padLeft(2,'0')}″';}
 }
 
 class HomePage extends StatefulWidget {const HomePage({super.key}); @override State<HomePage> createState()=>_HomePageState();}
 class _HomePageState extends State<HomePage>{late DateTime now; Timer? timer; @override void initState(){super.initState();now=DateTime.now();timer=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});} @override void dispose(){timer?.cancel();super.dispose();}
- @override Widget build(BuildContext context){final a=AstroCalc.calculate(now); final date='${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}';return Scaffold(appBar:AppBar(title:const Text('TAFIYAR HARAFI',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true),body:ListView(padding:const EdgeInsets.all(16),children:[Card(color:Theme.of(context).colorScheme.primaryContainer,child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[const Text('LOKACIN YANZU',style:TextStyle(fontWeight:FontWeight.w600)),const SizedBox(height:8),Text(AstroCalc.time12(now),style:const TextStyle(fontSize:34,fontWeight:FontWeight.bold)),Text(date),const Text('Agogon awa 12 • AM/PM • GMT+1')]))),const SizedBox(height:12),InfoTile(title:'Tauraron mai mulkin sa’a',value:'${a.ruler} • ${a.dayHour?'Sa’ar rana':'Sa’ar dare'}\nLokacin sa’ar: ${a.hourRange}',icon:Icons.public),InfoTile(title:'Manzilar Wata',value:'${a.mansion}\nMatsayin Wata: ${AstroCalc.dms(a.moonLon)}',icon:Icons.nightlight_round),InfoTile(title:'Burjin Dali’i',value:'${a.sign}\nMatsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.north_east),ExpandTile(title:'Dali’i — Gidaje 12',summary:'Manzila ta ${a.ascMansionNumber}: ${a.ascMansion}\nMatsayin Dali’i: ${AstroCalc.dms(a.ascLon)}\nDanna nan domin ganin gidaje 1 zuwa 12.',icon:Icons.explore,details:AstroCalc.houseRows(a.ascLon)),InfoTile(title:'Harafin Manzilar Dali’i',value:'Ba a saka harafin ba tukuna. Ana buƙatar jadawalin haruffa 28 da kake bi.',icon:Icons.text_fields),const SizedBox(height:12),const Text('Wuri: Dala, Kano, Najeriya • Lissafin taurari yana sabuntawa kai tsaye. Lissafin Wata da Dali’i ƙididdiga ne na kusanci.',textAlign:TextAlign.center)]));}}
+ @override Widget build(BuildContext context){final a=AstroCalc.calculate(now); final date='${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}';return Scaffold(appBar:AppBar(title:const Text('TAFIYAR HARAFI',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true),body:ListView(padding:const EdgeInsets.all(16),children:[Card(color:Theme.of(context).colorScheme.primaryContainer,child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[const Text('LOKACIN YANZU',style:TextStyle(fontWeight:FontWeight.w600)),const SizedBox(height:8),Text(AstroCalc.time12(now),style:const TextStyle(fontSize:34,fontWeight:FontWeight.bold)),Text(date),const Text('Agogon awa 12 • AM/PM • GMT+1')]))),const SizedBox(height:12),ExpandTile(title:'Tauraron Sa’a',summary:'${a.ruler} • ${a.dayHour?'Sa’ar rana':'Sa’ar dare'}\nLokacin yanzu: ${a.hourRange}\nTaɓa nan domin ganin taurari 24 da lokutan shigarsu da fitarsu.',icon:Icons.public,details:AstroCalc.planetaryHours24(now)),ExpandTile(title:'Manzilar Dali’i',summary:'${a.ascMansion}\nManzila ta ${a.ascMansionNumber} • Matsayin Dali’i: ${AstroCalc.dms(a.ascLon)}\nTaɓa nan domin ganin Manziloli 28 da lokutan shigarsu da fitarsu.',icon:Icons.nightlight_round,details:AstroCalc.ascMansionSchedule(now,a.ascLon)),ExpandTile(title:'Burjin Dali’i',summary:'${a.sign}\nMatsayin Dali’i: ${AstroCalc.dms(a.ascLon)}\nTaɓa nan domin ganin gidaje 12 na Buruj.',icon:Icons.north_east,details:AstroCalc.houseRows(a.ascLon)),InfoTile(title:'Harafin Manzilar Dali’i',value:'Ba a saka harafin ba tukuna. Ana buƙatar jadawalin haruffa 28 da kake bi.',icon:Icons.text_fields),const SizedBox(height:12),const Text('Wuri: Dala, Kano, Najeriya • Lissafin taurari yana sabuntawa kai tsaye. Lissafin Wata da Dali’i ƙididdiga ne na kusanci.',textAlign:TextAlign.center)]));}}
 
 class ExpandTile extends StatelessWidget {
  final String title,summary; final IconData icon; final List<String> details;
