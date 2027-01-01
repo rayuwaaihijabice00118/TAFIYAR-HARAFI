@@ -64,4 +64,5 @@ class ExpandTile extends StatelessWidget {
  const ExpandTile({super.key,required this.title,required this.summary,required this.icon,required this.details});
  @override Widget build(BuildContext context)=>Card(child:ExpansionTile(leading:Icon(icon,color:Theme.of(context).colorScheme.primary),title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(summary),children:details.map((v)=>ListTile(dense:true,title:Text(v))).toList()));
 }
-\nclass InfoTile extends StatelessWidget{final String title,value;final IconData icon;const InfoTile({super.key,required this.title,required this.value,required this.icon});@override Widget build(BuildContext context)=>Card(child:ListTile(isThreeLine:true,leading:Icon(icon,color:Theme.of(context).colorScheme.primary),title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(value)));}
+
+class InfoTile extends StatelessWidget{final String title,value;final IconData icon;const InfoTile({super.key,required this.title,required this.value,required this.icon});@override Widget build(BuildContext context)=>Card(child:ListTile(isThreeLine:true,leading:Icon(icon,color:Theme.of(context).colorScheme.primary),title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(value)));}
