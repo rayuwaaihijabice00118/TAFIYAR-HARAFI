@@ -1,26 +1,13 @@
 # TAFIYAR HARAFI
 
-Sabon aikin Flutter mai zaman kansa.
+Flutter Android application.
 
-## Abubuwan da aka fara
-- Sunan manhaja: TAFIYAR HARAFI
-- Fuskar farko
-- Agogon awa 24 da ke sabuntawa kowane sakan
-- Wuraren nuna:
-  - Tauraron mai mulkin sa'a
-  - Harafin Manzila
-  - Burjin Dali'i
+## Build APK with GitHub Actions
 
-## Muhimmi
-Ba a ƙirƙiri ƙa'idar lissafin taurari ko alaƙar haruffa da Manāzil daga zato ba.
-Dole ne a tabbatar da ƙa'idar da jadawalin da za a bi kafin a kunna sakamakon
-lissafi a manhajar.
+1. Upload the contents of this folder to the repository root on branch `main`.
+2. Open the **Actions** tab.
+3. Select **Build TAFIYAR HARAFI APK**.
+4. Tap **Run workflow** and select `main`.
+5. When the run succeeds, open the run and download the `TAFIYAR-HARAFI-Release` artifact.
 
-## Gina APK
-A kwamfutar da aka girka Flutter:
-```bash
-flutter pub get
-flutter build apk --release
-```
-APK zai kasance a:
-`build/app/outputs/flutter-apk/app-release.apk`
+The workflow generates the Android Gradle project before running the release build.
