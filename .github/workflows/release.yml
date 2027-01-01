@@ -27,4 +27,4 @@ jobs:
           name: TAFIYAR-HARAFI-Release-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days:
+          retention-days: 14
