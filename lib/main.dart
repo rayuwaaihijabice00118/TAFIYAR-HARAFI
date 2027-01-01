@@ -1,134 +1,44 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 void main() => runApp(const TafiyarHarafiApp());
 
 class TafiyarHarafiApp extends StatelessWidget {
   const TafiyarHarafiApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'TAFIYAR HARAFI',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B52)),
-        useMaterial3: true,
-      ),
-      home: const HomePage(),
-    );
-  }
+  @override Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner:false, title:'TAFIYAR HARAFI',
+    theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF176B52)),useMaterial3:true),
+    home:const HomePage());
 }
 
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
-
-  @override
-  State<HomePage> createState() => _HomePageState();
+class SkyData {
+  final DateTime now; final String ruler, mansion, sign; final String hourRange;
+  final double moonLon, ascLon; final bool dayHour;
+  const SkyData(this.now,this.ruler,this.mansion,this.sign,this.hourRange,this.moonLon,this.ascLon,this.dayHour);
 }
 
-class _HomePageState extends State<HomePage> {
-  late DateTime now;
-  Timer? clock;
-
-  @override
-  void initState() {
-    super.initState();
-    now = DateTime.now();
-    clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => now = DateTime.now());
-    });
-  }
-
-  @override
-  void dispose() {
-    clock?.cancel();
-    super.dispose();
-  }
-
-  String two(int n) => n.toString().padLeft(2, '0');
-
-  @override
-  Widget build(BuildContext context) {
-    final time = '${two(now.hour)}:${two(now.minute)}:${two(now.second)}';
-    final date = '${two(now.day)}/${two(now.month)}/${now.year}';
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('TAFIYAR HARAFI',
-          style: TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            color: Theme.of(context).colorScheme.primaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  const Text('LOKACIN YANZU',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  Text(time, style: const TextStyle(
-                    fontSize: 34, fontWeight: FontWeight.bold)),
-                  Text(date),
-                  const SizedBox(height: 4),
-                  const Text('Agogon awa 24'),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const InfoTile(
-            title: 'Tauraron mai mulkin sa’a',
-            value: 'Za a cika bayan tabbatar da tsarin lissafi',
-            icon: Icons.public,
-          ),
-          const InfoTile(
-            title: 'Harafin Manzila',
-            value: 'Za a cika bayan tabbatar da jadawalin haruffa',
-            icon: Icons.text_fields,
-          ),
-          const InfoTile(
-            title: 'Burjin Dali’i',
-            value: 'Ba a saita bayanan Dali’i ba tukuna',
-            icon: Icons.north_east,
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Mataki na farko: an kafa fuskar manhaja da agogon awa 24. '
-            'Lissafin taurari, Manāzil da Burjin Dali’i zai biyo bayan '
-            'tabbatar da ƙa’idojin lissafi da jadawalin asali.',
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
+class AstroCalc {
+  static const names=['Zuhal','Mushtari','Marikh','Rana','Zahra','Uɗarid','Wata'];
+  static const weekdayRuler=[ 'Wata','Marikh','Uɗarid','Mushtari','Zahra','Zuhal','Rana'];
+  static const chaldean=['Zuhal','Mushtari','Marikh','Rana','Zahra','Uɗarid','Wata'];
+  static const mansions=['الشرطان','البطين','الثريا','الدبران','الهقعة','الهنعة','الذراع','النثرة','الطرف','الجبهة','الزبرة','الصرفة','العواء','السماك','الغفر','الزبانا','الإكليل','القلب','الشولة','النعائم','البلدة','سعد الذابح','سعد بلع','سعد السعود','سعد الأخبية','فرغ الدلو','فرغ المؤخر','الرشاء'];
+  static double rad(double x)=>x*math.pi/180; static double deg(double x)=>x*180/math.pi;
+  static double norm(double x)=>(x%360+360)%360;
+  static double jd(DateTime utc)=>utc.toUtc().millisecondsSinceEpoch/86400000+2440587.5;
+  static double sunLon(DateTime utc){final d=jd(utc)-2451545.0; final g=rad(norm(357.529+0.98560028*d)); final q=norm(280.459+0.98564736*d); return norm(q+1.915*math.sin(g)+0.020*math.sin(2*g));}
+  static double moonLon(DateTime utc){final d=jd(utc)-2451545.0; final L=norm(218.316+13.176396*d); final Mm=rad(norm(134.963+13.064993*d)); final D=rad(norm(297.850+12.190749*d)); final F=rad(norm(93.272+13.229350*d)); final Ms=rad(norm(357.529+0.98560028*d)); return norm(L+6.289*math.sin(Mm)+1.274*math.sin(2*D-Mm)+0.658*math.sin(2*D)+0.214*math.sin(2*Mm)-0.186*math.sin(Ms)-0.059*math.sin(2*D-2*Mm)-0.057*math.sin(2*D-Ms-Mm)+0.053*math.sin(2*D+Mm)+0.046*math.sin(2*D-Ms));}
+  static double solarDecl(DateTime utc){final l=rad(sunLon(utc)); final e=rad(23.439-0.00000036*(jd(utc)-2451545)); return math.asin(math.sin(e)*math.sin(l));}
+  static double equationMinutes(DateTime utc){final d=jd(utc)-2451545; final e=rad(23.439-0.00000036*d); final y=math.tan(e/2)*math.tan(e/2); final L=rad(norm(280.46646+0.98564736*d)); final M=rad(norm(357.52911+0.98560028*d)); return 4*deg(y*math.sin(2*L)-2*0.0167*math.sin(M)+4*0.0167*y*math.sin(M)*math.cos(2*L)-0.5*y*y*math.sin(4*L)-1.25*0.0167*0.0167*math.sin(2*M));}
+  static DateTime solarEvent(DateTime localDate,double lat,double lon,bool rise){final noon=DateTime(localDate.year,localDate.month,localDate.day,12); final utc=noon.subtract(const Duration(hours:1)); final dec=solarDecl(utc); final latR=rad(lat); final h=rad(-0.833); final cosH=(math.sin(h)-math.sin(latR)*math.sin(dec))/(math.cos(latR)*math.cos(dec)); final H=deg(math.acos(cosH.clamp(-1.0,1.0))); final minutes=720-4*lon-equationMinutes(utc)+(rise?-4*H:4*H); return DateTime(localDate.year,localDate.month,localDate.day).add(Duration(minutes:minutes.round()));}
+  static String signName(double lon){const s=['Himlu','Sauru','Jauza’a','Sarɗan','Usdu','Sunbula','Mizan','Aƙrabu','Ƙausu','Jadyu','Dalwu','Hutu'];return s[(norm(lon)~/30)%12];}
+  static double ascendant(DateTime local,double lat,double lon){final utc=local.subtract(const Duration(hours:1)); final d=jd(utc)-2451545; final T=d/36525; final gmst=norm(280.46061837+360.98564736629*d+0.000387933*T*T-T*T*T/38710000); final lst=rad(norm(gmst+lon)); final eps=rad(23.439291-0.0130042*T); final phi=rad(lat); final y=-math.cos(lst); final x=math.sin(eps)*math.tan(phi)+math.cos(eps)*math.sin(lst); return norm(deg(math.atan2(y,x))+180);}
+  static SkyData calculate(DateTime now){const lat=12.0022,lon=8.5919; final today=DateTime(now.year,now.month,now.day); final sunrise=solarEvent(today,lat,lon,true); final sunset=solarEvent(today,lat,lon,false); final tomorrow=solarEvent(today.add(const Duration(days:1)),lat,lon,true); final isDay=!now.isBefore(sunrise)&&now.isBefore(sunset); final start=isDay? sunrise:sunset; final end=isDay? sunset:(now.isBefore(sunrise)?sunrise:tomorrow); final duration=end.difference(start).inSeconds/12; var idx=(now.difference(start).inSeconds/duration).floor().clamp(0,11).toInt(); final weekday=(now.weekday-1)%7; final dayStart=weekdayRuler[weekday]; final startIndex=chaldean.indexOf(dayStart); final hourIndex=(startIndex+(isDay?idx:12+idx))%7; final ruler=chaldean[hourIndex]; final endTime=start.add(Duration(seconds:(duration*(idx+1)).round())); final ml=moonLon(now); final mi=(ml/(360/28)).floor().clamp(0,27).toInt(); final asc=ascendant(now,lat,lon); return SkyData(now,ruler,mansions[mi],signName(asc),'${_time(start.add(Duration(seconds:(duration*idx).round())))} – ${_time(endTime)}',ml,asc,isDay);}
+  static String _time(DateTime d)=>'${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}';
+  static String dms(double v){final x=norm(v); final d=x.floor(); final m=((x-d)*60).floor(); final s=(((x-d)*60-m)*60).round();return '$d° ${m.toString().padLeft(2,'0')}′ ${s.toString().padLeft(2,'0')}″';}
 }
 
-class InfoTile extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-
-  const InfoTile({
-    super.key,
-    required this.title,
-    required this.value,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(value),
-      ),
-    );
-  }
-}
+class HomePage extends StatefulWidget {const HomePage({super.key}); @override State<HomePage> createState()=>_HomePageState();}
+class _HomePageState extends State<HomePage>{late DateTime now; Timer? timer; @override void initState(){super.initState();now=DateTime.now();timer=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});} @override void dispose(){timer?.cancel();super.dispose();}
+ @override Widget build(BuildContext context){final a=AstroCalc.calculate(now); final date='${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}';return Scaffold(appBar:AppBar(title:const Text('TAFIYAR HARAFI',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true),body:ListView(padding:const EdgeInsets.all(16),children:[Card(color:Theme.of(context).colorScheme.primaryContainer,child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[const Text('LOKACIN YANZU',style:TextStyle(fontWeight:FontWeight.w600)),const SizedBox(height:8),Text('${now.hour.toString().padLeft(2,'0')}:${now.minute.toString().padLeft(2,'0')}:${now.second.toString().padLeft(2,'0')}',style:const TextStyle(fontSize:34,fontWeight:FontWeight.bold)),Text(date),const Text('Agogon awa 24 • GMT+1')]))),const SizedBox(height:12),InfoTile(title:'Tauraron mai mulkin sa’a',value:'${a.ruler} • ${a.dayHour?'Sa’ar rana':'Sa’ar dare'}\nLokacin sa’ar: ${a.hourRange}',icon:Icons.public),InfoTile(title:'Manzilar Wata',value:'${a.mansion}\nMatsayin Wata: ${AstroCalc.dms(a.moonLon)}',icon:Icons.nightlight_round),InfoTile(title:'Harafin Manzila',value:'Ba a haɗa jadawalin haruffa 28 da aka amince da shi ba tukuna.',icon:Icons.text_fields),InfoTile(title:'Burjin Dali’i',value:'${a.sign}\nMatsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.north_east),const SizedBox(height:12),const Text('Wuri: Dala, Kano, Najeriya • Lissafin taurari yana sabuntawa kai tsaye. Lissafin Wata da Dali’i ƙididdiga ne na kusanci.',textAlign:TextAlign.center)]));}}
+class InfoTile extends StatelessWidget{final String title,value;final IconData icon;const InfoTile({super.key,required this.title,required this.value,required this.icon});@override Widget build(BuildContext context)=>Card(child:ListTile(isThreeLine:true,leading:Icon(icon,color:Theme.of(context).colorScheme.primary),title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(value)));}
