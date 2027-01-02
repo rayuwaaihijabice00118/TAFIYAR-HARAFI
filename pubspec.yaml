@@ -1,39 +1,21 @@
+name: tafiyar_harfi
+description: TAFIYAR HARAFI
+publish_to: 'none'
+version: 1.0.0+1
 
-name: Build TAFIYAR HARAFI Release APK
+environment:
+  sdk: '>=3.3.0 <4.0.0'
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.5.3
+  geolocator: ^13.0.2
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-
-      - name: Get packages
-        run: flutter pub get
-
-      - name: Build Release APK
-        run: flutter build apk --release
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: TAFIYAR-HARAFI-Release-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+flutter:
+  uses-material-design: true
