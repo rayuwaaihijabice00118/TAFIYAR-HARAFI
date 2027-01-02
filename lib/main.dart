@@ -120,7 +120,7 @@ class AstroCalc {
 
 class HomePage extends StatefulWidget {const HomePage({super.key}); @override State<HomePage> createState()=>_HomePageState();}
 class _HomePageState extends State<HomePage>{late DateTime now; Timer? timer; @override void initState(){super.initState();now=DateTime.now();timer=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});} @override void dispose(){timer?.cancel();super.dispose();}
- @override Widget build(BuildContext context){final a=AstroCalc.calculate(now); final date='${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}';return Scaffold(appBar:AppBar(title:const Text('TAFIYAR HARAFI',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true),body:ListView(padding:const EdgeInsets.all(16),children:[Card(color:Theme.of(context).colorScheme.primaryContainer,child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[const Text('LOKACIN YANZU',style:TextStyle(fontWeight:FontWeight.w600)),const SizedBox(height:8),Text(AstroCalc.time12(now),style:const TextStyle(fontSize:34,fontWeight:FontWeight.bold)),Text(date),const Text('Agogon awa 12 • AM/PM • GMT+1')]))),const SizedBox(height:12),ExpandTile(title:'Tauraron Sa’a',summary:'${a.ruler} • ${a.dayHour?'Sa’ar rana':'Sa’ar dare'}\nLokacin yanzu: ${a.hourRange}',icon:Icons.public,details:AstroCalc.planetaryHours24(now)),ExpandTile(title:'Manzilar Dali’i',summary:'${a.ascMansion}\nManzila ta ${a.ascMansionNumber} • Matsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.nightlight_round,details:[...AstroCalc.ascMansionSchedule(now,a.ascLon),'— NAHISANCI: JERIN MANZILOLI DAGA FITOWAR RANA —',...AstroCalc.dailyNahisanciRows(now)]),ExpandTile(title:'Burjin Dali’i',summary:'${a.sign}\nMatsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.north_east,details:AstroCalc.houseRows(a.ascLon)),InfoTile(title:'Harafin Manzilar Dali’i',value:'${AstroCalc.mansionLetters[a.ascMansionNumber-1]} • Harafin Manzila ta ${a.ascMansionNumber}',icon:Icons.text_fields),const SizedBox(height:12),const Text('Wuri: Dala, Kano, Najeriya • Lissafin taurari yana sabuntawa kai tsaye. Lissafin Wata da Dali’i ƙididdiga ne na kusanci.',textAlign:TextAlign.center)]));}}
+ @override Widget build(BuildContext context){final a=AstroCalc.calculate(now); final date='${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}';return Scaffold(appBar:AppBar(title:const Text('TAFIYAR HARAFI',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true),body:ListView(padding:const EdgeInsets.all(16),children:[Card(color:Theme.of(context).colorScheme.primaryContainer,child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[const Text('LOKACIN YANZU',style:TextStyle(fontWeight:FontWeight.w600)),const SizedBox(height:8),Text(AstroCalc.time12(now),style:const TextStyle(fontSize:34,fontWeight:FontWeight.bold)),Text(date),const Text('Agogon awa 12 • AM/PM • GMT+1')]))),const SizedBox(height:12),ExpandTile(title:'Tauraron Sa’a',summary:'${a.ruler} • ${a.dayHour?'Sa’ar rana':'Sa’ar dare'}\nLokacin yanzu: ${a.hourRange}',icon:Icons.public,details:AstroCalc.planetaryHours24(now)),ExpandTile(title:'Manzilar Dali’i',summary:'${a.ascMansion}\nManzila ta ${a.ascMansionNumber} • Matsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.nightlight_round,details:AstroCalc.dailyNahisanciRows(now)),ExpandTile(title:'Burjin Dali’i',summary:'${a.sign}\nMatsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.north_east,details:AstroCalc.houseRows(a.ascLon)),InfoTile(title:'Harafin Manzilar Dali’i',value:'${AstroCalc.mansionLetters[a.ascMansionNumber-1]} • Harafin Manzila ta ${a.ascMansionNumber}',icon:Icons.text_fields),const SizedBox(height:12),const Text('Wuri: Dala, Kano, Najeriya • Lissafin taurari yana sabuntawa kai tsaye. Lissafin Wata da Dali’i ƙididdiga ne na kusanci.',textAlign:TextAlign.center)]));}}
 
 class ExpandTile extends StatelessWidget {
  final String title,summary; final IconData icon; final List<String> details;
@@ -164,7 +164,7 @@ class ExpandTile extends StatelessWidget {
      child: Column(
        children: List.generate(details.length, (i) {
          final line = details[i];
-         final number = i + 1;
+         final number = int.tryParse(line.split('.').first) ?? (i + 1);
          final isCurrent = line.contains('DALI’I YANA NAN');
           final isDangerous = line.contains('DANGEROUS');
          final parts = line.split(' — ');
@@ -245,7 +245,7 @@ class ExpandTile extends StatelessWidget {
                ),
                if (isDangerous) ...[
                   const SizedBox(width: 6),
-                  const Icon(Icons.dangerous, color: Colors.red, size: 28),
+                  const Text('☠️', style: TextStyle(fontSize: 28)),
                 ],
                 Icon(Icons.chevron_right, color: isDangerous ? Colors.red : theme.colorScheme.primary),
              ],
