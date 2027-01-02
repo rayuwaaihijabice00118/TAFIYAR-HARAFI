@@ -22,6 +22,7 @@ class AstroCalc {
   static const names=['Zuhal','Mushtari','Marikh','Rana','Zahra','Uɗarid','Wata'];
   static const weekdayRuler=[ 'Wata','Marikh','Uɗarid','Mushtari','Zahra','Zuhal','Rana'];
   static const chaldean=['Zuhal','Mushtari','Marikh','Rana','Zahra','Uɗarid','Wata'];
+  static const mansionLetters=['ا','ب','ج','د','ه','و','ز','ح','ط','ي','ك','ل','م','ن','س','ع','ف','ص','ق','ر','ش','ت','ث','خ','ذ','ض','ظ','غ'];
   static const mansions=['الشرطان','البطين','الثريا','الدبران','الهقعة','الهنعة','الذراع','النثرة','الطرف','الجبهة','الزبرة','الصرفة','العواء','السماك','الغفر','الزبانا','الإكليل','القلب','الشولة','النعائم','البلدة','سعد الذابح','سعد بلع','سعد السعود','سعد الأخبية','فرغ الدلو','فرغ المؤخر','الرشاء'];
   static double rad(double x)=>x*math.pi/180; static double deg(double x)=>x*180/math.pi;
   static double norm(double x)=>(x%360+360)%360;
@@ -58,6 +59,23 @@ class AstroCalc {
       return '${i+1}. $period — $planet — Shiga: ${time12(start)} — Fita: ${time12(end)}';
     });
   }
+  // Ana fara sabon zagaye daga fitowar rana: Manzila 1 zuwa 28 cikin awa 24.
+  // Manziloli 7, 14, 21 da 28 suna samun alamar Nahisanci.
+  static List<String> dailyNahisanciRows(DateTime now) {
+    const lat=12.0022, lon=8.5919;
+    final day=DateTime(now.year,now.month,now.day);
+    final sunrise=solarEvent(day,lat,lon,true);
+    final nextSunrise=solarEvent(day.add(const Duration(days:1)),lat,lon,true);
+    final span=nextSunrise.difference(sunrise).inMilliseconds/28.0;
+    return List.generate(28,(i){
+      final start=sunrise.add(Duration(milliseconds:(span*i).round()));
+      final end=sunrise.add(Duration(milliseconds:(span*(i+1)).round()));
+      final n=i+1;
+      final mark=n%7==0 ? '  ☠ DANGEROUS' : '';
+      return '$n. ${mansions[i]} — Harafi: ${mansionLetters[i]} — Shiga: ${time12(start)} — Fita: ${time12(end)}$mark';
+    });
+  }
+
   static List<String> houseRows(double asc){const signs=['Himlu','Sauru','Jauza’a','Sarɗan','Usdu','Sunbula','Mizan','Aƙrabu','Ƙausu','Jadyu','Dalwu','Hutu'];final first=(norm(asc)~/30)%12;return List.generate(12,(i){final idx=(first+i)%12;return 'Gida ${i+1} — Burji: ${signs[idx]} — Matsayi: ${dms(norm(asc+i*30))}';});}
   static List<String> mansionRows(int current){return List.generate(28,(i){final n=i+1; final mark=n==current?'  ← DALI’I YANA NAN':''; return '$n. ${mansions[i]}$mark';});}
   // Jadawalin Manzilolin Dali'i: ana bin ketowar longitude na Ascendant,
@@ -89,7 +107,7 @@ class AstroCalc {
       }
       final exit=cursor;
       final name=mansions[mansionIndex];
-      rows.add('${segment+1}. $name — Shiga: ${time12(entry)} — Fita: ${time12(exit)}');
+      rows.add('${segment+1}. $name — Harafi: ${mansionLetters[mansionIndex]} — Shiga: ${time12(entry)} — Fita: ${time12(exit)}');
       segmentStart=exit;
       mansionIndex=(mansionIndex+1)%28;
       previous=norm(previous);
@@ -102,12 +120,152 @@ class AstroCalc {
 
 class HomePage extends StatefulWidget {const HomePage({super.key}); @override State<HomePage> createState()=>_HomePageState();}
 class _HomePageState extends State<HomePage>{late DateTime now; Timer? timer; @override void initState(){super.initState();now=DateTime.now();timer=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});} @override void dispose(){timer?.cancel();super.dispose();}
- @override Widget build(BuildContext context){final a=AstroCalc.calculate(now); final date='${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}';return Scaffold(appBar:AppBar(title:const Text('TAFIYAR HARAFI',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true),body:ListView(padding:const EdgeInsets.all(16),children:[Card(color:Theme.of(context).colorScheme.primaryContainer,child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[const Text('LOKACIN YANZU',style:TextStyle(fontWeight:FontWeight.w600)),const SizedBox(height:8),Text(AstroCalc.time12(now),style:const TextStyle(fontSize:34,fontWeight:FontWeight.bold)),Text(date),const Text('Agogon awa 12 • AM/PM • GMT+1')]))),const SizedBox(height:12),ExpandTile(title:'Tauraron Sa’a',summary:'${a.ruler} • ${a.dayHour?'Sa’ar rana':'Sa’ar dare'}\nLokacin yanzu: ${a.hourRange}',icon:Icons.public,details:AstroCalc.planetaryHours24(now)),ExpandTile(title:'Manzilar Dali’i',summary:'${a.ascMansion}\nManzila ta ${a.ascMansionNumber} • Matsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.nightlight_round,details:AstroCalc.ascMansionSchedule(now,a.ascLon)),ExpandTile(title:'Burjin Dali’i',summary:'${a.sign}\nMatsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.north_east,details:AstroCalc.houseRows(a.ascLon)),InfoTile(title:'Harafin Manzilar Dali’i',value:'Ba a saka harafin ba tukuna. Ana buƙatar jadawalin haruffa 28 da kake bi.',icon:Icons.text_fields),const SizedBox(height:12),const Text('Wuri: Dala, Kano, Najeriya • Lissafin taurari yana sabuntawa kai tsaye. Lissafin Wata da Dali’i ƙididdiga ne na kusanci.',textAlign:TextAlign.center)]));}}
+ @override Widget build(BuildContext context){final a=AstroCalc.calculate(now); final date='${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}';return Scaffold(appBar:AppBar(title:const Text('TAFIYAR HARAFI',style:TextStyle(fontWeight:FontWeight.bold)),centerTitle:true),body:ListView(padding:const EdgeInsets.all(16),children:[Card(color:Theme.of(context).colorScheme.primaryContainer,child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[const Text('LOKACIN YANZU',style:TextStyle(fontWeight:FontWeight.w600)),const SizedBox(height:8),Text(AstroCalc.time12(now),style:const TextStyle(fontSize:34,fontWeight:FontWeight.bold)),Text(date),const Text('Agogon awa 12 • AM/PM • GMT+1')]))),const SizedBox(height:12),ExpandTile(title:'Tauraron Sa’a',summary:'${a.ruler} • ${a.dayHour?'Sa’ar rana':'Sa’ar dare'}\nLokacin yanzu: ${a.hourRange}',icon:Icons.public,details:AstroCalc.planetaryHours24(now)),ExpandTile(title:'Manzilar Dali’i',summary:'${a.ascMansion}\nManzila ta ${a.ascMansionNumber} • Matsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.nightlight_round,details:[...AstroCalc.ascMansionSchedule(now,a.ascLon),'— NAHISANCI: JERIN MANZILOLI DAGA FITOWAR RANA —',...AstroCalc.dailyNahisanciRows(now)]),ExpandTile(title:'Burjin Dali’i',summary:'${a.sign}\nMatsayin Dali’i: ${AstroCalc.dms(a.ascLon)}',icon:Icons.north_east,details:AstroCalc.houseRows(a.ascLon)),InfoTile(title:'Harafin Manzilar Dali’i',value:'${AstroCalc.mansionLetters[a.ascMansionNumber-1]} • Harafin Manzila ta ${a.ascMansionNumber}',icon:Icons.text_fields),const SizedBox(height:12),const Text('Wuri: Dala, Kano, Najeriya • Lissafin taurari yana sabuntawa kai tsaye. Lissafin Wata da Dali’i ƙididdiga ne na kusanci.',textAlign:TextAlign.center)]));}}
 
 class ExpandTile extends StatelessWidget {
  final String title,summary; final IconData icon; final List<String> details;
  const ExpandTile({super.key,required this.title,required this.summary,required this.icon,required this.details});
- @override Widget build(BuildContext context)=>Card(child:ExpansionTile(leading:Icon(icon,color:Theme.of(context).colorScheme.primary),title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(summary),children:details.map((v)=>ListTile(dense:true,title:Text(v))).toList()));
+ static const _glyphs={'Zuhal':'♄','Mushtari':'♃','Marikh':'♂','Rana':'☉','Zahra':'♀','Uɗarid':'☿','Wata':'☽'};
+ Widget _planetaryRows(BuildContext context) {
+   final rows=<Widget>[];
+   const lat=12.0022, lon=8.5919;
+   final now=DateTime.now();
+   final day=DateTime(now.year,now.month,now.day);
+   final sunrise=AstroCalc.solarEvent(day,lat,lon,true);
+   final sunset=AstroCalc.solarEvent(day,lat,lon,false);
+   const weekdays=['Lahadi','Litinin','Talata','Laraba','Alhamis','Jumma’a','Asabar'];
+   rows.add(Container(color:Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(.45),padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+     Column(children:[const Text('☀',style:TextStyle(fontSize:25)),Text(AstroCalc.time12(sunrise),style:const TextStyle(fontWeight:FontWeight.w600))]),
+     Column(children:[Text(weekdays[now.weekday-1],style:const TextStyle(fontWeight:FontWeight.bold)),Text('${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}'),Text(AstroCalc.time12(now),style:const TextStyle(fontWeight:FontWeight.bold))]),
+     Column(children:[const Text('☾',style:TextStyle(fontSize:25)),Text(AstroCalc.time12(sunset),style:const TextStyle(fontWeight:FontWeight.w600))]),
+   ])));
+   for(var i=0;i<details.length;i++){
+     final line=details[i];
+     final match=RegExp(r'^\d+\. (?:Rana|Dare) — (.+?) — Shiga: (.+?) — Fita: (.+)$').firstMatch(line);
+     if(match==null) continue;
+     final planet=match.group(1)!; final enter=match.group(2)!; final leave=match.group(3)!;
+     rows.add(Container(
+       decoration:BoxDecoration(color:i.isOdd?Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(.35):null,border:Border(bottom:BorderSide(color:Theme.of(context).dividerColor.withOpacity(.35)))),
+       padding:const EdgeInsets.symmetric(horizontal:14,vertical:15),
+       child:Row(children:[
+         SizedBox(width:52,child:Text(_glyphs[planet]??'✦',textAlign:TextAlign.center,style:const TextStyle(fontSize:34,color:Colors.black87))),
+         Expanded(child:Text('$enter – $leave',textAlign:TextAlign.center,style:const TextStyle(fontSize:17,fontWeight:FontWeight.w500))),
+         SizedBox(width:42,child:Text('${i+1}',textAlign:TextAlign.center,style:const TextStyle(fontSize:20))),
+       ])));
+   }
+   return Column(children:rows);
+ }
+ Widget _styledDetails(BuildContext context) {
+   final theme = Theme.of(context);
+   final isMansion = title == 'Manzilar Dali’i';
+   final isHouses = title == 'Burjin Dali’i';
+   return Padding(
+     padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+     child: Column(
+       children: List.generate(details.length, (i) {
+         final line = details[i];
+         final number = i + 1;
+         final isCurrent = line.contains('DALI’I YANA NAN');
+          final isDangerous = line.contains('DANGEROUS');
+         final parts = line.split(' — ');
+         String heading = line;
+         String detail = '';
+         if (isMansion && parts.length >= 2) {
+           heading = parts[0];
+           detail = parts.sublist(1).join(' • ');
+         } else if (isHouses && parts.length >= 2) {
+           heading = parts[0];
+           detail = parts.sublist(1).join(' • ');
+         }
+         return Container(
+           width: double.infinity,
+           margin: const EdgeInsets.only(bottom: 9),
+           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+           decoration: BoxDecoration(
+             color: isCurrent
+                 ? theme.colorScheme.primaryContainer
+                 : theme.colorScheme.surfaceContainerHighest.withOpacity(.55),
+             borderRadius: BorderRadius.circular(14),
+             border: Border.all(
+               color: isCurrent
+                   ? theme.colorScheme.primary
+                   : theme.dividerColor.withOpacity(.25),
+             ),
+           ),
+           child: Row(
+             crossAxisAlignment: CrossAxisAlignment.center,
+             children: [
+               Container(
+                 width: 34,
+                 height: 34,
+                 alignment: Alignment.center,
+                 decoration: BoxDecoration(
+                   color: theme.colorScheme.primary,
+                   shape: BoxShape.circle,
+                 ),
+                 child: Text(
+                   '$number',
+                   style: TextStyle(
+                     color: theme.colorScheme.onPrimary,
+                     fontWeight: FontWeight.bold,
+                   ),
+                 ),
+               ),
+               const SizedBox(width: 12),
+               Expanded(
+                 child: Column(
+                   crossAxisAlignment: CrossAxisAlignment.start,
+                   children: [
+                     Text(
+                       heading,
+                       style: const TextStyle(
+                         fontWeight: FontWeight.bold,
+                         fontSize: 16,
+                       ),
+                       textDirection: isMansion ? TextDirection.rtl : TextDirection.ltr,
+                     ),
+                     if (detail.isNotEmpty) ...[
+                       const SizedBox(height: 5),
+                       Text(detail, style: TextStyle(
+                         color: isDangerous && detail.contains('DANGEROUS') ? Colors.red : theme.colorScheme.onSurfaceVariant,
+                         fontSize: 14,
+                         fontWeight: isDangerous && detail.contains('DANGEROUS') ? FontWeight.bold : FontWeight.normal,
+                       )),
+                     ],
+                     if (isCurrent) ...[
+                       const SizedBox(height: 5),
+                       Text('Matsayin Dali’i na yanzu',
+                         style: TextStyle(
+                           color: theme.colorScheme.primary,
+                           fontWeight: FontWeight.w600,
+                         )),
+                     ],
+                   ],
+                 ),
+               ),
+               if (isDangerous) ...[
+                  const SizedBox(width: 6),
+                  const Icon(Icons.dangerous, color: Colors.red, size: 28),
+                ],
+                Icon(Icons.chevron_right, color: isDangerous ? Colors.red : theme.colorScheme.primary),
+             ],
+           ),
+         );
+       }),
+     ),
+   );
+ }
+ @override Widget build(BuildContext context) => Card(
+   clipBehavior: Clip.antiAlias,
+   child: ExpansionTile(
+     leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+     title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+     subtitle: Text(summary),
+     children: title == 'Tauraron Sa’a'
+       ? [_planetaryRows(context)]
+       : [_styledDetails(context)],
+   ),
+ );
 }
 
 class InfoTile extends StatelessWidget{final String title,value;final IconData icon;const InfoTile({super.key,required this.title,required this.value,required this.icon});@override Widget build(BuildContext context)=>Card(child:ListTile(isThreeLine:true,leading:Icon(icon,color:Theme.of(context).colorScheme.primary),title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(value)));}
