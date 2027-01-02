@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const TafiyarHarafiApp());
 
@@ -31,10 +32,10 @@ class AstroCalc {
   static double moonLon(DateTime utc){final d=jd(utc)-2451545.0; final L=norm(218.316+13.176396*d); final Mm=rad(norm(134.963+13.064993*d)); final D=rad(norm(297.850+12.190749*d)); final F=rad(norm(93.272+13.229350*d)); final Ms=rad(norm(357.529+0.98560028*d)); return norm(L+6.289*math.sin(Mm)+1.274*math.sin(2*D-Mm)+0.658*math.sin(2*D)+0.214*math.sin(2*Mm)-0.186*math.sin(Ms)-0.059*math.sin(2*D-2*Mm)-0.057*math.sin(2*D-Ms-Mm)+0.053*math.sin(2*D+Mm)+0.046*math.sin(2*D-Ms));}
   static double solarDecl(DateTime utc){final l=rad(sunLon(utc)); final e=rad(23.439-0.00000036*(jd(utc)-2451545)); return math.asin(math.sin(e)*math.sin(l));}
   static double equationMinutes(DateTime utc){final d=jd(utc)-2451545; final e=rad(23.439-0.00000036*d); final y=math.tan(e/2)*math.tan(e/2); final L=rad(norm(280.46646+0.98564736*d)); final M=rad(norm(357.52911+0.98560028*d)); return 4*deg(y*math.sin(2*L)-2*0.0167*math.sin(M)+4*0.0167*y*math.sin(M)*math.cos(2*L)-0.5*y*y*math.sin(4*L)-1.25*0.0167*0.0167*math.sin(2*M));}
-  static DateTime solarEvent(DateTime localDate,double lat,double lon,bool rise){final noon=DateTime(localDate.year,localDate.month,localDate.day,12); final utc=noon.subtract(const Duration(hours:1)); final dec=solarDecl(utc); final latR=rad(lat); final h=rad(-0.833); final cosH=(math.sin(h)-math.sin(latR)*math.sin(dec))/(math.cos(latR)*math.cos(dec)); final H=deg(math.acos(cosH.clamp(-1.0,1.0))); final minutes=720-4*lon-equationMinutes(utc)+(rise?-4*H:4*H); return DateTime(localDate.year,localDate.month,localDate.day).add(Duration(minutes:minutes.round()));}
+  static DateTime solarEvent(DateTime localDate,double lat,double lon,bool rise){final noon=DateTime(localDate.year,localDate.month,localDate.day,12); final utc=noon; final dec=solarDecl(utc); final latR=rad(lat); final h=rad(-0.833); final cosH=(math.sin(h)-math.sin(latR)*math.sin(dec))/(math.cos(latR)*math.cos(dec)); final H=deg(math.acos(cosH.clamp(-1.0,1.0))); final minutes=720-4*lon-equationMinutes(utc)+(rise?-4*H:4*H); return DateTime(localDate.year,localDate.month,localDate.day).add(Duration(minutes:minutes.round()));}
   static String signName(double lon){const s=['Himlu','Sauru','Jauza’a','Sarɗan','Usdu','Sunbula','Mizan','Aƙrabu','Ƙausu','Jadyu','Dalwu','Hutu'];return s[(norm(lon)~/30)%12];}
-  static double ascendant(DateTime local,double lat,double lon){final utc=local.subtract(const Duration(hours:1)); final d=jd(utc)-2451545; final T=d/36525; final gmst=norm(280.46061837+360.98564736629*d+0.000387933*T*T-T*T*T/38710000); final lst=rad(norm(gmst+lon)); final eps=rad(23.439291-0.0130042*T); final phi=rad(lat); final y=-math.cos(lst); final x=math.sin(eps)*math.tan(phi)+math.cos(eps)*math.sin(lst); return norm(deg(math.atan2(y,x))+180);}
-  static SkyData calculate(DateTime now,{String zodiacMode='Gargajiya'}){const lat=12.0022,lon=8.5919; final today=DateTime(now.year,now.month,now.day); final sunrise=solarEvent(today,lat,lon,true); final sunset=solarEvent(today,lat,lon,false); final tomorrow=solarEvent(today.add(const Duration(days:1)),lat,lon,true); final isDay=!now.isBefore(sunrise)&&now.isBefore(sunset); final start=isDay? sunrise:sunset; final end=isDay? sunset:(now.isBefore(sunrise)?sunrise:tomorrow); final duration=end.difference(start).inSeconds/12; var idx=(now.difference(start).inSeconds/duration).floor().clamp(0,11).toInt(); final weekday=(now.weekday-1)%7; final dayStart=weekdayRuler[weekday]; final startIndex=chaldean.indexOf(dayStart); final hourIndex=(startIndex+(isDay?idx:12+idx))%7; final ruler=chaldean[hourIndex]; final endTime=start.add(Duration(seconds:(duration*(idx+1)).round())); final ml=moonLon(now); final mi=(ml/(360/28)).floor().clamp(0,27).toInt(); final tropicalAsc=ascendant(now,lat,lon); final days=jd(now.subtract(const Duration(hours:1)))-2451545.0; final ayan=22.460+0.013968*(days/365.25); final offset=zodiacMode=='Sidereal Lahiri'?ayan:zodiacMode=='Sidereal Fagan/Bradley'?ayan-0.88:0.0; final asc=norm(tropicalAsc-offset); final ai=(asc/(360/28)).floor().clamp(0,27).toInt(); return SkyData(now,ruler,mansions[mi],mansions[ai],ai+1,signName(asc),'${_time(start.add(Duration(seconds:(duration*idx).round())))} – ${_time(endTime)}',ml,asc,isDay);}
+  static double ascendant(DateTime local,double lat,double lon){final utc=local; final d=jd(utc)-2451545; final T=d/36525; final gmst=norm(280.46061837+360.98564736629*d+0.000387933*T*T-T*T*T/38710000); final lst=rad(norm(gmst+lon)); final eps=rad(23.439291-0.0130042*T); final phi=rad(lat); final y=-math.cos(lst); final x=math.sin(eps)*math.tan(phi)+math.cos(eps)*math.sin(lst); return norm(deg(math.atan2(y,x))+180);}
+  static SkyData calculate(DateTime now,{String zodiacMode='Gargajiya'}){const lat=12.0022,lon=8.5919; final today=DateTime(now.year,now.month,now.day); final sunrise=solarEvent(today,lat,lon,true); final sunset=solarEvent(today,lat,lon,false); final tomorrow=solarEvent(today.add(const Duration(days:1)),lat,lon,true); final isDay=!now.isBefore(sunrise)&&now.isBefore(sunset); final start=isDay? sunrise:sunset; final end=isDay? sunset:(now.isBefore(sunrise)?sunrise:tomorrow); final duration=end.difference(start).inSeconds/12; var idx=(now.difference(start).inSeconds/duration).floor().clamp(0,11).toInt(); final weekday=(now.weekday-1)%7; final dayStart=weekdayRuler[weekday]; final startIndex=chaldean.indexOf(dayStart); final hourIndex=(startIndex+(isDay?idx:12+idx))%7; final ruler=chaldean[hourIndex]; final endTime=start.add(Duration(seconds:(duration*(idx+1)).round())); final ml=moonLon(now); final mi=(ml/(360/28)).floor().clamp(0,27).toInt(); final tropicalAsc=ascendant(now,lat,lon); final days=jd(now)-2451545.0; final ayan=22.460+0.013968*(days/365.25); final offset=zodiacMode=='Sidereal Lahiri'?ayan:zodiacMode=='Sidereal Fagan/Bradley'?ayan-0.88:0.0; final asc=norm(tropicalAsc-offset); final ai=(asc/(360/28)).floor().clamp(0,27).toInt(); return SkyData(now,ruler,mansions[mi],mansions[ai],ai+1,signName(asc),'${_time(start.add(Duration(seconds:(duration*idx).round())))} – ${_time(endTime)}',ml,asc,isDay);}
 
   static String time12(DateTime d){final h=d.hour%12==0?12:d.hour%12; final ap=d.hour<12?'AM':'PM'; return '${h.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}:${d.second.toString().padLeft(2,'0')} $ap';}
   static String time12Range(String r){final parts=r.split(' – '); if(parts.length!=2)return r; String f(String x){final p=x.split(':'); if(p.length<2)return x; final h=int.tryParse(p[0])??0; final m=p[1]; return '${(h%12==0?12:h%12).toString().padLeft(2,'0')}:$m ${h<12?'AM':'PM'}';} return '${f(parts[0])} – ${f(parts[1])}';}
@@ -125,6 +126,20 @@ class _HomePageState extends State<HomePage>{
   String language='ha';
   String zodiacMode='Gargajiya';
   Color accentColor=const Color(0xFF176B52);
+  bool settingsLoaded=false;
+  static const _colourChoices=[Color(0xFF176B52),Color(0xFF3949AB),Color(0xFF7B1FA2),Color(0xFFB45309),Color(0xFF006D77),Color(0xFF374151)];
+  Future<void> _loadPreferences() async {
+    final prefs=await SharedPreferences.getInstance();
+    if(!mounted)return;
+    setState(() {
+      language=prefs.getString('language')??'ha';
+      zodiacMode=prefs.getString('zodiacMode')??'Gargajiya';
+      accentColor=Color(prefs.getInt('accentColor')??0xFF176B52);
+      settingsLoaded=true;
+    });
+  }
+  Future<void> _saveString(String key,String value) async {final p=await SharedPreferences.getInstance();await p.setString(key,value);}
+  Future<void> _saveColour(Color value) async {final p=await SharedPreferences.getInstance();await p.setInt('accentColor',value.value);}
   static const translations={
     'ha': {'title':'TAFIYAR HARAFI','now':'LOKACIN YANZU','clock':'Agogon awa 12 • AM/PM • GMT+1','planet':'Tauraron Sa’a','mansion':'Manzilar Dali’i','buruj':'Burjin Dali’i','letter':'Harafin Manzilar Dali’i','day':'Sa’ar rana','night':'Sa’ar dare','current':'Lokacin yanzu','letterLabel':'Harafi','place':'Wuri: Dala, Kano, Najeriya'},
     'ar': {'title':'مسير الحروف','now':'الوقت الحالي','clock':'ساعة 12 • AM/PM • GMT+1','planet':'كوكب الساعة','mansion':'منزلة الدليل','buruj':'برج الدليل','letter':'حرف منزلة الدليل','day':'ساعة النهار','night':'ساعة الليل','current':'الوقت الحالي','letterLabel':'الحرف','place':'الموقع: دالا، كانو، نيجيريا'},
@@ -132,13 +147,17 @@ class _HomePageState extends State<HomePage>{
     'fr': {'title':'TAFIYAR HARAFI','now':'HEURE ACTUELLE','clock':'Horloge 12 h • AM/PM • GMT+1','planet':'Heure planétaire','mansion':'Demeure de l’Ascendant','buruj':'Signe de l’Ascendant','letter':'Lettre de la demeure de l’Ascendant','day':'Heure du jour','night':'Heure de la nuit','current':'Heure actuelle','letterLabel':'Lettre','place':'Lieu : Dala, Kano, Nigeria'}
   };
   String tr(String key)=>translations[language]?[key]??translations['ha']![key]!;
-  @override void initState(){super.initState();now=DateTime.now();timer=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});}
+  String get settingsTitle=>language=='ar'?'الإعدادات':language=='en'?'Settings':language=='fr'?'Paramètres':'Saituna';
+  String get zodiacLabel=>language=='ar'?'نظام الأبراج':language=='en'?'Zodiac system':language=='fr'?'Système zodiacal':'Tsarin Buruj';
+  String get colourLabel=>language=='ar'?'لون التطبيق':language=='en'?'App colour':language=='fr'?'Couleur de l’application':'Launin manhaja';
+  String get closeLabel=>language=='ar'?'إغلاق':language=='en'?'Close':language=='fr'?'Fermer':'Rufe';
+  @override void initState(){super.initState();now=DateTime.now();_loadPreferences();timer=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});}
   @override void dispose(){timer?.cancel();super.dispose();}
   void openSettings(){
     showDialog(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(context,setDialogState)=>AlertDialog(
-      title:const Text('Settings / Saituna'),
+      title:Text(settingsTitle),
       content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Text('Zodiac system / Tsarin Buruj',style:TextStyle(fontWeight:FontWeight.bold)),
+        Text(zodiacLabel,style:const TextStyle(fontWeight:FontWeight.bold)),
         const SizedBox(height:8),
         DropdownButtonFormField<String>(
           value:zodiacMode,
@@ -148,25 +167,26 @@ class _HomePageState extends State<HomePage>{
             DropdownMenuItem(value:'Sidereal Fagan/Bradley',child:Text('Sidereal Fagan/Bradley')),
             DropdownMenuItem(value:'Sidereal Lahiri',child:Text('Sidereal Lahiri')),
           ],
-          onChanged:(v){if(v!=null)setState(()=>zodiacMode=v);},
+          onChanged:(v){if(v!=null){setState(()=>zodiacMode=v);_saveString('zodiacMode',v);}},
         ),
         const SizedBox(height:18),
-        const Text('App colour / Launin manhaja',style:TextStyle(fontWeight:FontWeight.bold)),
+        Text(colourLabel,style:const TextStyle(fontWeight:FontWeight.bold)),
         const SizedBox(height:10),
         Wrap(spacing:12,children:[
           const Color(0xFF176B52),const Color(0xFF3949AB),const Color(0xFF7B1FA2),
           const Color(0xFFB45309),const Color(0xFF006D77),const Color(0xFF374151),
-        ].map((c)=>InkWell(onTap:(){setState(()=>accentColor=c);},child:Container(width:34,height:34,decoration:BoxDecoration(color:c,shape:BoxShape.circle,border:Border.all(color:accentColor==c?Colors.black:Colors.transparent,width:3))))).toList()),
+        ].map((c)=>InkWell(onTap:(){setState(()=>accentColor=c);setDialogState((){});_saveColour(c);},child:Container(width:38,height:38,decoration:BoxDecoration(color:c,shape:BoxShape.circle,border:Border.all(color:accentColor==c?Colors.black:Colors.transparent,width:3))))).toList()),
       ]),
-      actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Close'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:Text(closeLabel))],
     )));
   }
   @override Widget build(BuildContext context){
     final a=AstroCalc.calculate(now,zodiacMode:zodiacMode);
     final date='${now.day.toString().padLeft(2,'0')}/${now.month.toString().padLeft(2,'0')}/${now.year}';
-    return Theme(data:Theme.of(context).copyWith(colorScheme:ColorScheme.fromSeed(seedColor:accentColor)),child:Scaffold(
+    final scheme=ColorScheme.fromSeed(seedColor:accentColor);
+    return Theme(data:Theme.of(context).copyWith(colorScheme:scheme,primaryColor:accentColor,scaffoldBackgroundColor:Color.alphaBlend(accentColor.withOpacity(.055),Colors.white),cardColor:Color.alphaBlend(accentColor.withOpacity(.075),Colors.white),appBarTheme:AppBarTheme(backgroundColor:Color.alphaBlend(accentColor.withOpacity(.10),Colors.white),foregroundColor:scheme.onSurface),),child:Scaffold(
       appBar:AppBar(title:Text(tr('title'),style:const TextStyle(fontWeight:FontWeight.bold)),centerTitle:true,
-        actions:[IconButton(onPressed:openSettings,icon:const Icon(Icons.settings)),PopupMenuButton<String>(onSelected:(v)=>setState(()=>language=v),itemBuilder:(context)=>const [
+        actions:[IconButton(onPressed:openSettings,icon:const Icon(Icons.settings)),PopupMenuButton<String>(onSelected:(v){setState(()=>language=v);_saveString('language',v);},itemBuilder:(context)=>const [
           PopupMenuItem(value:'ha',child:Text('Hausa')),
           PopupMenuItem(value:'ar',child:Text('العربية')),
           PopupMenuItem(value:'en',child:Text('English')),
@@ -294,9 +314,9 @@ class ExpandTile extends StatelessWidget {
                      if (detail.isNotEmpty) ...[
                        const SizedBox(height: 5),
                        Text(detail, style: TextStyle(
-                         color: isDangerous && detail.contains('DANGEROUS') ? Colors.red : theme.colorScheme.onSurfaceVariant,
+                         color: isDangerous ? Colors.red : theme.colorScheme.onSurfaceVariant,
                          fontSize: 14,
-                         fontWeight: isDangerous && detail.contains('DANGEROUS') ? FontWeight.bold : FontWeight.normal,
+                         fontWeight: isDangerous ? FontWeight.bold : FontWeight.normal,
                        )),
                      ],
                      if (isCurrent) ...[
@@ -312,7 +332,7 @@ class ExpandTile extends StatelessWidget {
                ),
                if (isDangerous) ...[
                   const SizedBox(width: 6),
-                  const Text('☠', style: TextStyle(color: Colors.red, fontSize: 30, fontWeight: FontWeight.bold)),
+                  const Text('☠', style: TextStyle(fontFamily:'Noto Sans Symbols', color: Colors.red, fontSize: 32, fontWeight: FontWeight.w900)),
                 ],
                 Icon(Icons.chevron_right, color: isDangerous ? Colors.red : theme.colorScheme.primary),
              ],
