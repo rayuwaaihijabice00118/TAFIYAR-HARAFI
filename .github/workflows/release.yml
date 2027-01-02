@@ -19,6 +19,18 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android --org com.tafiyarharafi .
+      - name: Add GPS permissions
+        run: |
+          python3 - <<'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          marker = '<manifest '
+          pos = s.find('>')
+          permissions = '\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>'
+          if 'ACCESS_FINE_LOCATION' not in s:
+              s = s[:pos+1] + permissions + s[pos+1:]
+          open(p, 'w').write(s)
+          PY
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib/main.dart
       - run: flutter build apk --release
